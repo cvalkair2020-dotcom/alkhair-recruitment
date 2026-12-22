@@ -127,10 +127,10 @@ async function adminDashboard(){
  document.getElementById("newJob").addEventListener("submit",async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));d.vacancies=Number(d.vacancies);const {error}=await supabase.from("jobs").insert(d);const m=document.getElementById("jobMsg");m.textContent=error?error.message:t("تم نشر الوظيفة.","Vacancy published.");if(!error){await loadJobs();await adminDashboard()}});
 }
 async function start(){
- if(!ready){showConfigWarning();return}
+ form?.addEventListener("submit",submitApplication);
+ if(!ready){showConfigWarning();const list=document.getElementById("jobsList");if(list)list.innerHTML='<div class="empty">'+t("سيتم عرض الوظائف بعد ربط قاعدة البيانات.","Vacancies will appear after the database is connected.")+'</div>';return}
  supabase=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
  await loadJobs();
- form?.addEventListener("submit",submitApplication);
  adminLoginView();
  const {data:{session}}=await supabase.auth.getSession();
  if(session?.user?.app_metadata?.role==="admin"){adminUser=session.user;await adminDashboard()}
