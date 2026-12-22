@@ -1,5 +1,5 @@
 -- Wazzifni company portal: isolated client requests, with no candidate access.
--- Run once in Supabase SQL Editor after the existing schema.sql.
+-- Safe to run again after the existing schema.sql; policies are recreated idempotently.
 
 create table if not exists public.companies (
   id uuid primary key default gen_random_uuid(),
@@ -45,7 +45,9 @@ on public.companies for all to authenticated
 using (public.wazzifni_is_admin())
 with check (public.wazzifni_is_admin());
 
+-- Drop both historical/current names so rerunning this script never collides.
 drop policy if exists "Approved or pending companies can submit own requests" on public.client_requests;
+drop policy if exists "Companies can submit requests" on public.client_requests;
 create policy "Companies can submit requests"
 on public.client_requests for insert to authenticated
 with check (
