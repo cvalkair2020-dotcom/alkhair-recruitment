@@ -108,11 +108,16 @@ async function adminDashboard(){
  <div class="field"><label>عدد الشواغر</label><input name="vacancies" type="number" min="1" value="1" required></div>
  <div class="field full"><label>التفاصيل بالعربية</label><textarea name="details_ar"></textarea></div><div class="field full"><label>Details in English</label><textarea name="details_en"></textarea></div>
  <div class="field full"><button class="btn blue" type="submit">${t("نشر الوظيفة","Publish job")}</button></div></form><p id="jobMsg" class="hint"></p></div>
- <div class="panel" style="margin-top:18px"><h3>${t("طلبات المترشحين","Candidate applications")} (${apps.length})</h3><div class="table-wrap"><table><thead><tr><th>${t("الاسم","Name")}</th><th>${t("الوظيفة","Position")}</th><th>${t("الهاتف","Phone")}</th><th>${t("الوثائق","Documents")}</th><th>${t("الحالة","Status")}</th></tr></thead><tbody id="appRows"></tbody></table></div></div>
+ <div class="panel" style="margin-top:18px"><h3>${t("طلبات المترشحين","Candidate applications")} (${apps.length})</h3><div class="fields" style="margin-bottom:14px"><div class="field"><label>${t("بحث بالاسم أو المهنة أو الهاتف","Search name, position or phone")}</label><input id="appSearch" type="search" placeholder="${t("اكتب كلمة للبحث","Type to search")}"></div><div class="field"><label>${t("تصفية حسب الدولة","Filter by country")}</label><select id="countryFilter"><option value="">${t("كل الدول","All countries")}</option>${[...new Set(apps.map(a=>a.preferred_country).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("")}</select></div><div class="field"><label>${t("تصفية حسب الحالة","Filter by status")}</label><select id="statusFilter"><option value="">${t("كل الحالات","All statuses")}</option>${Object.entries(statusLabels).map(([k,v])=>`<option value="${k}">${t(v[0],v[1])}</option>`).join("")}</select></div></div><p id="filterCount" class="hint"></p><div class="table-wrap"><table><thead><tr><th>${t("الاسم","Name")}</th><th>${t("الوظيفة","Position")}</th><th>${t("الهاتف","Phone")}</th><th>${t("الوثائق","Documents")}</th><th>${t("الحالة","Status")}</th></tr></thead><tbody id="appRows"></tbody></table></div></div>
  <div class="panel" style="margin-top:18px"><h3>${t("الوظائف المنشورة","Published vacancies")}</h3><div id="adminJobs"></div></div>`;
  document.getElementById("logoutBtn").onclick=async()=>{await supabase.auth.signOut();adminUser=null;adminLoginView()};
  const rows=document.getElementById("appRows");
- apps.forEach(a=>{
+ const searchInput=document.getElementById("appSearch"),countryFilter=document.getElementById("countryFilter"),statusFilter=document.getElementById("statusFilter"),filterCount=document.getElementById("filterCount");
+ function renderApplications(){
+  const query=(searchInput.value||"").trim().toLocaleLowerCase();const country=countryFilter.value;const statusValue=statusFilter.value;
+  const filtered=apps.filter(a=>{const hay=[a.full_name,a.position,a.phone,a.email,a.preferred_country,a.nationality].join(" ").toLocaleLowerCase();return (!query||hay.includes(query))&&(!country||a.preferred_country===country)&&(!statusValue||a.status===statusValue)});
+  rows.replaceChildren();filterCount.textContent=t("عدد النتائج: ","Results: ")+filtered.length+" / "+apps.length;
+  filtered.forEach(a=>{
   const tr=document.createElement("tr");
   const name=document.createElement("td");name.textContent=a.full_name;
   const pos=document.createElement("td");pos.textContent=a.position;
@@ -121,7 +126,11 @@ async function adminDashboard(){
   [["CV",a.cv_path],["Portrait",a.portrait_path],["Full photo",a.full_body_path],["Passport",a.passport_path]].forEach(([label,path])=>{if(!path)return;const link=document.createElement("button");link.className="btn secondary";link.style.cssText="padding:4px 8px;margin:2px;font-size:11px";link.textContent=label;link.onclick=async()=>{try{window.open(await signedLink(path),"_blank","noopener")}catch(err){alert(err.message)}};docs.append(link)});
   const status=document.createElement("td");const select=document.createElement("select");Object.entries(statusLabels).forEach(([key,labels])=>{const op=document.createElement("option");op.value=key;op.textContent=t(labels[0],labels[1]);select.append(op)});select.value=a.status;select.onchange=async()=>{select.disabled=true;const {error}=await supabase.from("applications").update({status:select.value,updated_at:new Date().toISOString()}).eq("id",a.id);if(error){alert(error.message);select.value=a.status}else a.status=select.value;select.disabled=false};status.append(select);
   tr.append(name,pos,phone,docs,status);rows.append(tr);
- });
+  });
+ }
+ [searchInput,countryFilter,statusFilter].forEach(el=>el.addEventListener("input",renderApplications));
+ [countryFilter,statusFilter].forEach(el=>el.addEventListener("change",renderApplications));
+ renderApplications();
  const jobRoot=document.getElementById("adminJobs");
  (jobs||[]).forEach(j=>{const p=document.createElement("p");p.textContent=(j.title_ar||j.title_en)+" — "+(j.is_active?"نشطة":"موقوفة")+" ";const toggle=document.createElement("button");toggle.className="btn secondary";toggle.textContent=j.is_active?t("إيقاف","Deactivate"):t("تفعيل","Activate");toggle.onclick=async()=>{const {error}=await supabase.from("jobs").update({is_active:!j.is_active}).eq("id",j.id);if(error)alert(error.message);else await adminDashboard()};p.append(toggle);jobRoot.append(p)});
  document.getElementById("newJob").addEventListener("submit",async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));d.vacancies=Number(d.vacancies);const {error}=await supabase.from("jobs").insert(d);const m=document.getElementById("jobMsg");m.textContent=error?error.message:t("تم نشر الوظيفة.","Vacancy published.");if(!error){await loadJobs();await adminDashboard()}});
