@@ -25,7 +25,7 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p _site
-          cp index.html _site/index.html
+          cp index.html app.js supabase-config.js _site/
           touch _site/.nojekyll
           if [ -d assets ]; then cp -R assets _site/assets; fi
       - name: Upload artifact
