@@ -100,6 +100,7 @@ async function adminDashboard(){
  const {data:apps,error}=await supabase.from("applications").select("*").order("created_at",{ascending:false});
  if(error){adminRoot.innerHTML='<div class="notice">'+esc(error.message)+'</div>';return}
  const {data:jobs}=await supabase.from("jobs").select("*").order("created_at",{ascending:false});
+ const {data:clientRequests}=await supabase.from("client_requests").select("id,job_title,destination_country,workers_count,salary_offer,requirements,status,admin_note,created_at,companies(company_name,country,contact_name,contact_phone)").order("created_at",{ascending:false});
  adminRoot.innerHTML=`<div class="admin-head"><h3>${t("مرحباً بك في لوحة المسؤول","Welcome to the admin dashboard")}</h3><button id="logoutBtn" class="btn secondary">${t("تسجيل الخروج","Sign out")}</button></div>
  <div class="stats"><div class="stat"><strong>${apps.length}</strong><span>${t("إجمالي الطلبات","Applications")}</span></div><div class="stat"><strong>${apps.filter(a=>a.status==="reviewing").length}</strong><span>${t("قيد المراجعة","Under review")}</span></div><div class="stat"><strong>${apps.filter(a=>a.status==="interview_accepted").length}</strong><span>${t("مقبولون في المقابلة","Interview accepted")}</span></div></div>
  <div class="panel"><h3>${t("إضافة وظيفة جديدة","Publish a vacancy")}</h3><form id="newJob" class="fields">
@@ -110,7 +111,8 @@ async function adminDashboard(){
  <div class="field full"><label>التفاصيل بالعربية</label><textarea name="details_ar"></textarea></div><div class="field full"><label>Details in English</label><textarea name="details_en"></textarea></div>
  <div class="field full"><button class="btn blue" type="submit">${t("نشر الوظيفة","Publish job")}</button></div></form><p id="jobMsg" class="hint"></p></div>
  <div class="panel" style="margin-top:18px"><h3>${t("طلبات المترشحين","Candidate applications")} (${apps.length})</h3><div class="fields" style="margin-bottom:14px"><div class="field"><label>${t("بحث بالاسم أو المهنة أو الهاتف","Search name, position or phone")}</label><input id="appSearch" type="search" placeholder="${t("اكتب كلمة للبحث","Type to search")}"></div><div class="field"><label>${t("تصفية حسب الدولة","Filter by country")}</label><select id="countryFilter"><option value="">${t("كل الدول","All countries")}</option>${[...new Set(apps.map(a=>a.preferred_country).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("")}</select></div><div class="field"><label>${t("تصفية حسب الحالة","Filter by status")}</label><select id="statusFilter"><option value="">${t("كل الحالات","All statuses")}</option>${Object.entries(statusLabels).map(([k,v])=>`<option value="${k}">${t(v[0],v[1])}</option>`).join("")}</select></div></div><p id="filterCount" class="hint"></p><div class="table-wrap"><table><thead><tr><th>${t("الاسم","Name")}</th><th>${t("الوظيفة","Position")}</th><th>${t("الهاتف","Phone")}</th><th>${t("الوثائق","Documents")}</th><th>${t("الحالة","Status")}</th><th>${t("الملف","Profile")}</th></tr></thead><tbody id="appRows"></tbody></table></div></div>
- <div class="panel" style="margin-top:18px"><h3>${t("الوظائف المنشورة","Published vacancies")}</h3><div id="adminJobs"></div></div>`;
+ <div class="panel" style="margin-top:18px"><h3>${t("الوظائف المنشورة","Published vacancies")}</h3><div id="adminJobs"></div></div>
+ <div class="panel" style="margin-top:18px"><h3>طلبات الشركات / Company requests</h3><div id="clientRequests"></div></div>`;
  document.getElementById("logoutBtn").onclick=async()=>{await supabase.auth.signOut();adminUser=null;adminLoginView()};
  const rows=document.getElementById("appRows");
  const searchInput=document.getElementById("appSearch"),countryFilter=document.getElementById("countryFilter"),statusFilter=document.getElementById("statusFilter"),filterCount=document.getElementById("filterCount");
@@ -132,6 +134,22 @@ async function adminDashboard(){
  [searchInput,countryFilter,statusFilter].forEach(el=>el.addEventListener("input",renderApplications));
  [countryFilter,statusFilter].forEach(el=>el.addEventListener("change",renderApplications));
  renderApplications();
+ const requestRoot=document.getElementById("clientRequests");
+ const requestStatuses={received:["تم الاستلام","Received"],under_review:["قيد الدراسة","Under review"],awaiting_details:["ننتظر تفاصيل","Awaiting details"],quoted:["تم إعداد العرض","Quoted"],in_progress:["قيد التنفيذ","In progress"],completed:["مكتمل","Completed"],closed:["مغلق","Closed"]};
+ if(clientRequests?.length){
+  clientRequests.forEach(r=>{
+   const card=document.createElement("article");card.style.cssText="padding:14px 0;border-bottom:1px solid #dce5f0";
+   const companyName=r.companies?.company_name||"شركة";
+   const title=document.createElement("strong");title.textContent=companyName+" — "+r.job_title;
+   const details=document.createElement("p");details.textContent=(r.companies?.country||"")+" · "+r.destination_country+" · "+r.workers_count+" عامل · "+(r.salary_offer||"—");
+   const requirements=document.createElement("p");requirements.textContent=r.requirements||"—";
+   const status=document.createElement("select");Object.entries(requestStatuses).forEach(([key,label])=>{const o=document.createElement("option");o.value=key;o.textContent=t(label[0],label[1]);status.append(o)});status.value=r.status;
+   status.onchange=async()=>{status.disabled=true;const {error}=await supabase.from("client_requests").update({status:status.value,updated_at:new Date().toISOString()}).eq("id",r.id);if(error){alert(error.message);status.value=r.status}else{r.status=status.value}status.disabled=false};
+   const note=document.createElement("textarea");note.value=r.admin_note||"";note.placeholder="ملاحظة داخلية للشركة / Internal note";note.style.cssText="display:block;width:100%;margin:8px 0;padding:8px";
+   const save=document.createElement("button");save.className="btn secondary";save.textContent="حفظ الملاحظة / Save note";save.onclick=async()=>{save.disabled=true;const {error}=await supabase.from("client_requests").update({admin_note:note.value.trim()||null,updated_at:new Date().toISOString()}).eq("id",r.id);if(error)alert(error.message);else r.admin_note=note.value.trim()||null;save.disabled=false};
+   card.append(title,details,requirements,status,note,save);requestRoot.append(card);
+  });
+ }else{requestRoot.textContent="لا توجد طلبات شركات حالياً / No company requests yet.";}
  const jobRoot=document.getElementById("adminJobs");
  (jobs||[]).forEach(j=>{const p=document.createElement("p");p.textContent=(j.title_ar||j.title_en)+" — "+(j.is_active?"نشطة":"موقوفة")+" ";const toggle=document.createElement("button");toggle.className="btn secondary";toggle.textContent=j.is_active?t("إيقاف","Deactivate"):t("تفعيل","Activate");toggle.onclick=async()=>{const {error}=await supabase.from("jobs").update({is_active:!j.is_active}).eq("id",j.id);if(error)alert(error.message);else await adminDashboard()};p.append(toggle);jobRoot.append(p)});
  document.getElementById("newJob").addEventListener("submit",async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));d.vacancies=Number(d.vacancies);const {error}=await supabase.from("jobs").insert(d);const m=document.getElementById("jobMsg");m.textContent=error?error.message:t("تم نشر الوظيفة.","Vacancy published.");if(!error){await loadJobs();await adminDashboard()}});
