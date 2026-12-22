@@ -98,17 +98,21 @@ async function main() {
           found++;
           const kind = classify(item.title + " " + item.description) || category;
           const companyName = item.title.split(/\s[-|–—]\s/)[0].slice(0, 180) || domain;
-          const companies = await db("job_hunter_companies?on_conflict=public_business_email", {
-            method: "POST",
-            headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
-            body: JSON.stringify([{ company_name: companyName, country, category: kind, official_website: site,
-              public_business_email: contact.email, contact_page_url: contact.page, source_url: item.url,
-              source_title: item.title, verification_note: "Email found on the company's own public website/contact page." }])
-          });
-          let company = companies?.[0];
+          const lookup = "job_hunter_companies?select=id,company_name,country,category,public_business_email,status&public_business_email=eq." + encodeURIComponent(contact.email);
+          let company = (await db(lookup))?.[0];
           if (!company) {
-            const existing = await db("job_hunter_companies?select=id,company_name,country,category,public_business_email,status&public_business_email=eq." + encodeURIComponent(contact.email));
-            company = existing?.[0];
+            try {
+              const inserted = await db("job_hunter_companies", {
+                method: "POST",
+                body: JSON.stringify([{ company_name: companyName, country, category: kind, official_website: site,
+                  public_business_email: contact.email, contact_page_url: contact.page, source_url: item.url,
+                  source_title: item.title, verification_note: "Email found on the company's own public website/contact page." }])
+              });
+              company = inserted?.[0];
+            } catch (error) {
+              if (!String(error).includes("409")) throw error;
+              company = (await db(lookup))?.[0];
+            }
           }
           if (!company) continue;
           await db("job_hunter_opportunities?on_conflict=source_url", {
