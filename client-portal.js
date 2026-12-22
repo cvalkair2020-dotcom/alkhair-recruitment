@@ -1,0 +1,103 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const root = document.getElementById("portal");
+const ar = (a,e) => document.documentElement.lang === "ar" ? a : e;
+const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const statuses = {
+ received:["تم استلام الطلب","Received"],
+ under_review:["قيد الدراسة","Under review"],
+ awaiting_details:["ننتظر تفاصيل إضافية","Awaiting details"],
+ quoted:["تم إعداد العرض","Quotation prepared"],
+ in_progress:["قيد التنفيذ","In progress"],
+ completed:["مكتمل","Completed"],
+ closed:["مغلق","Closed"]
+};
+let session = null;
+let company = null;
+
+function message(text,isError=false){
+ const el=document.getElementById("message");
+ if(el){el.textContent=text;el.style.color=isError?"#b64040":"#16845b";}
+}
+function authView(){
+ root.innerHTML=`<div class="grid">
+ <form id="login" class="card"><h2>دخول الشركات</h2>
+ <label>البريد الإلكتروني<input name="email" type="email" required autocomplete="username"></label>
+ <label>كلمة المرور<input name="password" type="password" required autocomplete="current-password"></label>
+ <button class="primary">دخول</button><p id="loginMessage" class="hint"></p></form>
+ <form id="signup" class="card"><h2>إنشاء حساب شركة</h2>
+ <label>اسم الشركة<input name="company_name" required maxlength="140"></label>
+ <label>الدولة<input name="country" required maxlength="80"></label>
+ <label>اسم المسؤول<input name="contact_name" required maxlength="120"></label>
+ <label>هاتف التواصل<input name="contact_phone" type="tel" required maxlength="24"></label>
+ <label>البريد الإلكتروني<input name="email" type="email" required autocomplete="email"></label>
+ <label>كلمة المرور<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
+ <button class="primary">إنشاء الحساب</button><p id="signupMessage" class="hint"></p></form></div>
+ <p class="privacy">بوابة الشركات مخصصة لطلبات التوظيف والتواصل مع Alkair فقط. لا تتيح الاطلاع على أسماء المترشحين أو ملفاتهم أو وثائقهم أو حالات ترشحهم.</p>
+ <p id="message" role="status"></p>`;
+ document.getElementById("login").onsubmit=async e=>{
+  e.preventDefault();const f=e.currentTarget;const b=f.querySelector("button");b.disabled=true;
+  const {data,error}=await supabase.auth.signInWithPassword({email:f.email.value,password:f.password.value});
+  b.disabled=false;const m=document.getElementById("loginMessage");
+  if(error){m.textContent=error.message;return}
+  session=data.session;await loadPortal();
+ };
+ document.getElementById("signup").onsubmit=async e=>{
+  e.preventDefault();const f=e.currentTarget;const b=f.querySelector("button");b.disabled=true;
+  const details={company_name:f.company_name.value.trim(),country:f.country.value.trim(),contact_name:f.contact_name.value.trim(),contact_phone:f.contact_phone.value.trim()};
+  const {data,error}=await supabase.auth.signUp({email:f.email.value,password:f.password.value,options:{data:details}});
+  b.disabled=false;const m=document.getElementById("signupMessage");
+  if(error){m.textContent=error.message;return}
+  if(data.session){session=data.session;await ensureCompany(details);await loadPortal();}
+  else{m.textContent="تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتفعيل الحساب، ثم سجّل الدخول.";}
+ };
+}
+async function ensureCompany(details){
+ const {data:existing,error:readError}=await supabase.from("companies").select("*").maybeSingle();
+ if(readError)throw readError;
+ if(existing){company=existing;return existing;}
+ const d=details||session.user.user_metadata||{};
+ if(!d.company_name||!d.country||!d.contact_name||!d.contact_phone){
+  throw new Error("أكمل بيانات الشركة عبر إنشاء الحساب من جديد أو تواصل مع Alkair لإتمام التسجيل.");
+ }
+ const {data,error}=await supabase.from("companies").insert({
+  user_id:session.user.id,company_name:d.company_name,country:d.country,
+  contact_name:d.contact_name,contact_phone:d.contact_phone
+ }).select("*").single();
+ if(error)throw error;company=data;return data;
+}
+async function loadPortal(){
+ try{
+  const {data:{user}}=await supabase.auth.getUser();if(!user){authView();return}
+  session={user};await ensureCompany();
+  const {data:requests,error}=await supabase.from("client_requests")
+   .select("id,job_title,destination_country,workers_count,salary_offer,status,created_at")
+   .eq("company_id",company.id).order("created_at",{ascending:false});
+  if(error)throw error;
+  root.innerHTML=`<div class="top"><div><h2>${esc(company.company_name)}</h2><p>${esc(company.country)} · ${company.status==="approved"?"حساب مفعل":"الحساب قيد مراجعة بيانات الشركة"}</p></div><button id="logout" class="secondary">تسجيل الخروج</button></div>
+  <div class="privacy">هذه المساحة تعرض طلبات شركتك فقط. لا تحتوي على بيانات المترشحين ولا تتيح الوصول إلى ملفاتهم أو وثائقهم.</div>
+  <form id="request" class="card"><h2>إرسال طلب عمال جديد</h2><div class="grid">
+  <label>المهنة المطلوبة<input name="job_title" required maxlength="140" placeholder="مثال: نادل / سائق"></label>
+  <label>بلد العمل<input name="destination_country" required maxlength="80"></label>
+  <label>عدد العمال<input name="workers_count" type="number" min="1" max="500" required></label>
+  <label>الراتب المقترح<input name="salary_offer" maxlength="100"></label>
+  </div><label>الشروط والتفاصيل<textarea name="requirements" maxlength="4000"></textarea></label>
+  <button class="primary">إرسال الطلب إلى Alkair</button><p id="message" role="status"></p></form>
+  <section class="card"><h2>طلبات شركتك</h2>${requests?.length?requests.map(r=>`<article class="request"><strong>${esc(r.job_title)}</strong><p>${esc(r.destination_country)} · ${r.workers_count} عامل</p><p>الحالة: ${esc((statuses[r.status]||["قيد المعالجة","Processing"])[0])}</p><small>${new Date(r.created_at).toLocaleDateString()}</small></article>`).join(""):"<p>لا توجد طلبات بعد.</p>"}</section>`;
+  document.getElementById("logout").onclick=async()=>{await supabase.auth.signOut();session=null;company=null;authView()};
+  document.getElementById("request").onsubmit=async e=>{
+   e.preventDefault();const f=e.currentTarget;const b=f.querySelector("button");b.disabled=true;
+   const {error}=await supabase.from("client_requests").insert({company_id:company.id,job_title:f.job_title.value.trim(),destination_country:f.destination_country.value.trim(),workers_count:Number(f.workers_count.value),salary_offer:f.salary_offer.value.trim()||null,requirements:f.requirements.value.trim()||null});
+   b.disabled=false;if(error){message(error.message,true);return}
+   await loadPortal();
+  };
+ }catch(error){root.innerHTML='<div class="card error">'+esc(error.message)+'</div><button id="retry" class="primary">إعادة المحاولة</button>';document.getElementById("retry").onclick=loadPortal;}
+}
+async function start(){
+ const {data:{session:current}}=await supabase.auth.getSession();
+ if(current){session=current;await loadPortal()}else authView();
+ supabase.auth.onAuthStateChange((_event,next)=>{if(!next){session=null;company=null;authView()}});
+}
+start().catch(e=>{root.textContent=e.message});
