@@ -11,7 +11,7 @@ Arabic/English recruitment platform for Alkair Recruitment.
 
 ## Deploy status
 
-The GitHub Pages workflow builds and deploys `index.html` and `app.js`. The frontend integration is implemented, but live data submission remains disabled until a Supabase project is configured.
+GitHub Pages deploys `index.html`, `app.js`, and `supabase-config.js`. The Supabase project is configured, administrator sign-in and dashboard access have been verified, a vacancy has been published, and a test application submission returned a tracking ID. The latest Pages deployment for the candidate search/filter update completed successfully.
 
 ## Connect the free Supabase backend
 
@@ -32,7 +32,7 @@ The GitHub Pages workflow builds and deploys `index.html` and `app.js`. The fron
    - `PASTE_SUPABASE_ANON_OR_PUBLISHABLE_KEY_HERE`
    These are public browser credentials and are safe to publish only with the included RLS policies in place.
 7. Commit the change. GitHub Actions will redeploy the site.
-8. Open the site, test admin login, publish a real vacancy, and submit a test application using non-sensitive test documents before accepting real candidate files.
+8. Open the site, test admin login, publish a vacancy, and submit a test application using non-sensitive test documents. Verify private document upload and signed-link access before accepting real candidate files.
 
 ## Implemented frontend features
 
@@ -40,7 +40,7 @@ The GitHub Pages workflow builds and deploys `index.html` and `app.js`. The fron
 - Submits candidate details and uploads CV/photos/passport to a private bucket.
 - Uses a random UUID folder for each application and saves only private object paths in the application record.
 - Administrator login through Supabase Auth; dashboard checks the server-controlled `app_metadata.role = admin` claim.
-- Admin can publish/deactivate vacancies, review applications, update candidate status, and open private files through short-lived signed links.
+- Admin can publish/deactivate vacancies, review applications, update candidate status, search applications by name/position/phone, filter by country/status, and open private files through short-lived signed links.
 - Statuses: submitted, reviewing, interview_accepted, rejected, selected.
 - No unverified sample vacancies are seeded into the database.
 
@@ -49,7 +49,7 @@ The GitHub Pages workflow builds and deploys `index.html` and `app.js`. The fron
 - The browser uses only the public anon/publishable key. Never use a `service_role` or secret key in frontend code.
 - Applicants cannot read the applications table. Only administrators can read/update candidate records and read/delete private documents.
 - The Storage bucket is private; each file is limited to 10 MB and accepted MIME types are PDF/JPEG/PNG/WebP.
-- The public application form blocks submission while backend configuration is missing.
+- The public application form blocks submission while backend configuration is missing and requires a PDF CV.
 - Before production, test RLS with both anonymous and admin accounts; add rate limiting/anti-spam, a clear privacy notice, retention/deletion procedures and local legal review. Do not accept real passport images until these checks are complete.
 - Supabase Free has usage limits and may pause inactive projects; check its current terms and quotas.
 
