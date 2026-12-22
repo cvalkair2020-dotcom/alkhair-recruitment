@@ -22,7 +22,6 @@ create table if not exists public.client_requests (
   requirements text,
   status text not null default 'received'
     check (status in ('received','under_review','awaiting_details','quoted','in_progress','completed','closed')),
-  admin_note text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -55,7 +54,7 @@ with check (
     where c.id = company_id and c.user_id = auth.uid()
       and c.status in ('pending','approved')
   )
-  and status = 'received' and admin_note is null
+  and status = 'received'
 );
 
 drop policy if exists "Companies can read own requests" on public.client_requests;
