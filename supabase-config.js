@@ -1,0 +1,5 @@
+// Public browser configuration only. The anon/publishable key is designed for browser use with RLS.
+// Replace these two values with your Supabase Project URL and anon/publishable key.
+// NEVER put a service_role or secret key in this file.
+export const SUPABASE_URL = "PASTE_SUPABASE_PROJECT_URL_HERE";
+export const SUPABASE_ANON_KEY = "PASTE_SUPABASE_ANON_OR_PUBLISHABLE_KEY_HERE";
