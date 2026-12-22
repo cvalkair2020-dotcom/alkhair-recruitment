@@ -74,8 +74,8 @@ on public.client_requests for all to authenticated
 using (public.wazzifni_is_admin())
 with check (public.wazzifni_is_admin());
 
-grant select, insert on public.companies to authenticated;
-grant select, insert on public.client_requests to authenticated;
+grant select, insert, update on public.companies to authenticated;
+grant select, insert, update on public.client_requests to authenticated;
 
 -- Deliberately no policies or grants here for companies to access applications
 -- or storage.objects in candidate-private. Candidate data remains admin-only.
