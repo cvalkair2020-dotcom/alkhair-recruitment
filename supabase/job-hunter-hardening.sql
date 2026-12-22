@@ -50,7 +50,7 @@ begin
     raise exception 'COMPANY_BLOCKED';
   end if;
 
-  if v_email ~* '@(gmail|yahoo|hotmail|outlook|icloud|aol)\\.' then
+  if lower(split_part(v_email, '@', 2)) = any (array['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com','aol.com']) then
     raise exception 'PERSONAL_EMAIL_NOT_ALLOWED';
   end if;
 
