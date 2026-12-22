@@ -1,0 +1,36 @@
+name: Wazzifni Job Hunter
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 8 * * 1-5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wazzifni-job-hunter
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install mail transport
+        run: npm install --no-save nodemailer@6
+      - name: Run discovery (dry-run by default)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          DRY_RUN: ${{ vars.JOB_HUNTER_DRY_RUN || 'true' }}
+          ENABLE_REAL_EMAIL: ${{ vars.ENABLE_REAL_EMAIL || 'false' }}
+          MAX_EMAILS_PER_RUN: "5"
+        run: node scripts/job-hunter.mjs
