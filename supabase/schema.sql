@@ -119,10 +119,4 @@ create policy "Admins can delete private documents"
 on storage.objects for delete to authenticated
 using (bucket_id = 'candidate-private' and public.wazzifni_is_admin());
 
--- Example starter vacancies. Edit or remove these after setup.
-insert into public.jobs (title_ar,title_en,country_ar,country_en,salary_ar,salary_en,details_ar,details_en,vacancies)
-values
-('نادل / نادلة','Waiter / Waitress','السعودية','Saudi Arabia','يحدد لاحقاً','To be confirmed','خبرة في المطاعم ومستوى متوسط في الإنجليزية.','Restaurant experience and intermediate English preferred.',5),
-('فني تكييف','AC Technician','قطر','Qatar','يحدد لاحقاً','To be confirmed','خبرة في صيانة أجهزة التكييف.','Experience in air-conditioning maintenance required.',2),
-('سائق تاكسي','Taxi Driver','الإمارات','United Arab Emirates','راتب + عمولة','Salary + commission','رخصة سياقة وخبرة في التعامل مع الحرفاء.','Driving licence and customer service experience.',4)
-on conflict do nothing;
+-- No sample vacancies are inserted: admins publish verified, real vacancies from the dashboard.
