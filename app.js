@@ -100,7 +100,7 @@ async function adminDashboard(){
  const {data:apps,error}=await supabase.from("applications").select("*").order("created_at",{ascending:false});
  if(error){adminRoot.innerHTML='<div class="notice">'+esc(error.message)+'</div>';return}
  const {data:jobs}=await supabase.from("jobs").select("*").order("created_at",{ascending:false});
- const {data:clientRequests}=await supabase.from("client_requests").select("id,job_title,destination_country,workers_count,salary_offer,requirements,status,admin_note,created_at,companies(company_name,country,contact_name,contact_phone)").order("created_at",{ascending:false});
+ const {data:clientRequests}=await supabase.from("client_requests").select("id,job_title,destination_country,workers_count,salary_offer,requirements,status,created_at,companies(company_name,country,contact_name,contact_phone)").order("created_at",{ascending:false});
  adminRoot.innerHTML=`<div class="admin-head"><h3>${t("مرحباً بك في لوحة المسؤول","Welcome to the admin dashboard")}</h3><button id="logoutBtn" class="btn secondary">${t("تسجيل الخروج","Sign out")}</button></div>
  <div class="stats"><div class="stat"><strong>${apps.length}</strong><span>${t("إجمالي الطلبات","Applications")}</span></div><div class="stat"><strong>${apps.filter(a=>a.status==="reviewing").length}</strong><span>${t("قيد المراجعة","Under review")}</span></div><div class="stat"><strong>${apps.filter(a=>a.status==="interview_accepted").length}</strong><span>${t("مقبولون في المقابلة","Interview accepted")}</span></div></div>
  <div class="panel"><h3>${t("إضافة وظيفة جديدة","Publish a vacancy")}</h3><form id="newJob" class="fields">
@@ -145,9 +145,7 @@ async function adminDashboard(){
    const requirements=document.createElement("p");requirements.textContent=r.requirements||"—";
    const status=document.createElement("select");Object.entries(requestStatuses).forEach(([key,label])=>{const o=document.createElement("option");o.value=key;o.textContent=t(label[0],label[1]);status.append(o)});status.value=r.status;
    status.onchange=async()=>{status.disabled=true;const {error}=await supabase.from("client_requests").update({status:status.value,updated_at:new Date().toISOString()}).eq("id",r.id);if(error){alert(error.message);status.value=r.status}else{r.status=status.value}status.disabled=false};
-   const note=document.createElement("textarea");note.value=r.admin_note||"";note.placeholder="ملاحظة داخلية للشركة / Internal note";note.style.cssText="display:block;width:100%;margin:8px 0;padding:8px";
-   const save=document.createElement("button");save.className="btn secondary";save.textContent="حفظ الملاحظة / Save note";save.onclick=async()=>{save.disabled=true;const {error}=await supabase.from("client_requests").update({admin_note:note.value.trim()||null,updated_at:new Date().toISOString()}).eq("id",r.id);if(error)alert(error.message);else r.admin_note=note.value.trim()||null;save.disabled=false};
-   card.append(title,details,requirements,status,note,save);requestRoot.append(card);
+   card.append(title,details,requirements,status);requestRoot.append(card);
   });
  }else{requestRoot.textContent="لا توجد طلبات شركات حالياً / No company requests yet.";}
  const jobRoot=document.getElementById("adminJobs");
