@@ -61,7 +61,7 @@ async function loadJobs(){
 async function submitApplication(event){
  event.preventDefault();
  if(!ready){setMsg("الاتصال غير مفعّل بعد؛ لم يتم إرسال الطلب.","Connection is not configured; nothing was submitted.",true);return}
- const fd=new FormData(form);const internationalPhone=normalizeInternationalPhone(fd.get("phone"));if(!internationalPhone){setMsg("أدخل رقم الهاتف بالصيغة الدولية، مع رمز الدولة، مثل +216 أو +212 أو +213.","Enter the phone number in international format with country code, e.g. +216, +212, or +213.",true);form.elements.phone.focus();return}const files=form.querySelectorAll('input[type="file"]');
+ const fd=new FormData(form);const files=form.querySelectorAll('input[type="file"]');
  const cv=files[0]?.files[0],portrait=files[1]?.files[0],full=files[2]?.files[0],passport=files[3]?.files[0];
  if(!cv){setMsg("السيرة الذاتية PDF مطلوبة.","A PDF CV is required.",true);return}
  if(ext(cv)!=="pdf"){setMsg("السيرة الذاتية يجب أن تكون PDF.","CV must be a PDF.",true);return}
@@ -72,7 +72,7 @@ async function submitApplication(event){
   const portraitPath=await uploadFile(id,"portrait",portrait);if(portraitPath)paths.push(portraitPath);
   const fullPath=await uploadFile(id,"full-body",full);if(fullPath)paths.push(fullPath);
   const passportPath=await uploadFile(id,"passport",passport);if(passportPath)paths.push(passportPath);
-  const payload={id,full_name:fd.get("name"),nationality:fd.get("nationality"),date_of_birth:fd.get("dob")||null,phone:"+"+internationalPhone,email:fd.get("email")||null,position:fd.get("position"),experience_years:fd.get("experience")?Number(fd.get("experience")):null,preferred_country:fd.get("country")||null,notes:fd.get("notes")||null,cv_path:cvPath,portrait_path:portraitPath,full_body_path:fullPath,passport_path:passportPath,status:"submitted"};
+  const payload={id,full_name:fd.get("name"),nationality:fd.get("nationality"),date_of_birth:fd.get("dob")||null,phone:null,email:fd.get("email")||null,position:fd.get("position"),experience_years:fd.get("experience")?Number(fd.get("experience")):null,preferred_country:fd.get("country")||null,notes:fd.get("notes")||null,cv_path:cvPath,portrait_path:portraitPath,full_body_path:fullPath,passport_path:passportPath,status:"submitted"};
   const {error}=await supabase.from("applications").insert(payload);
   if(error)throw error;
   form.reset();setMsg("تم استلام طلبك بنجاح. احتفظ برقم المتابعة: "+id,"Your application was received. Save your tracking ID: "+id);
