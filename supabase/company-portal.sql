@@ -81,3 +81,55 @@ grant select, insert, update on public.client_requests to authenticated;
 
 -- Deliberately no policies or grants here for companies to access applications
 -- or storage.objects in candidate-private. Candidate data remains admin-only.
+
+
+-- Company-submitted vacancies remain private until Alkair approves and publishes them.
+create table if not exists public.company_job_offers (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references public.companies(id) on delete cascade,
+  title_ar text not null,
+  title_en text not null,
+  country_ar text not null,
+  country_en text not null,
+  salary_ar text,
+  salary_en text,
+  vacancies integer not null default 1 check (vacancies between 1 and 500),
+  details_ar text,
+  details_en text,
+  status text not null default 'pending'
+    check (status in ('pending','preparing','published','rejected')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.company_job_offers enable row level security;
+
+drop policy if exists "Companies submit own job offers" on public.company_job_offers;
+create policy "Companies submit own job offers"
+on public.company_job_offers for insert to authenticated
+with check (
+  status = 'pending'
+  and exists (
+    select 1 from public.companies c
+    where c.id = company_id and c.user_id = auth.uid() and c.status = 'approved'
+  )
+);
+
+drop policy if exists "Companies read own job offers" on public.company_job_offers;
+create policy "Companies read own job offers"
+on public.company_job_offers for select to authenticated
+using (
+  public.wazzifni_is_admin()
+  or exists (
+    select 1 from public.companies c
+    where c.id = company_id and c.user_id = auth.uid()
+  )
+);
+
+drop policy if exists "Admins manage company job offers" on public.company_job_offers;
+create policy "Admins manage company job offers"
+on public.company_job_offers for all to authenticated
+using (public.wazzifni_is_admin())
+with check (public.wazzifni_is_admin());
+
+grant select, insert, update on public.company_job_offers to authenticated;
