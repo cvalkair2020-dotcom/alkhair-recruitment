@@ -24,7 +24,7 @@ create table if not exists public.applications (
   full_name text not null,
   nationality text not null,
   date_of_birth date,
-  phone text not null,
+  phone text,
   email text,
   position text not null,
   experience_years integer check (experience_years is null or experience_years between 0 and 60),
