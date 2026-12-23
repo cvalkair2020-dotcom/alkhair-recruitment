@@ -1,5 +1,7 @@
--- Enable administrators to delete candidate rows and their private documents.
+-- Allow the signed-in administrator to delete candidate rows and private documents.
 -- Run this once in the existing Supabase project SQL Editor.
+
+grant delete on table public.applications to authenticated;
 
 drop policy if exists "Admins can delete applications" on public.applications;
 create policy "Admins can delete applications"
