@@ -92,6 +92,8 @@ create policy "Admins can delete applications"
 on public.applications for delete to authenticated
 using (public.wazzifni_is_admin());
 
+grant delete on table public.applications to authenticated;
+
 -- Private file bucket: 10 MB per file; allow only common document/image formats.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
