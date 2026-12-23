@@ -16,7 +16,7 @@ GitHub Pages deploys `index.html`, `app.js`, and `supabase-config.js`. The Supab
 ## Connect the free Supabase backend
 
 1. Create a Supabase project on the free tier.
-2. In **SQL Editor**, run the complete `supabase/schema.sql` script from this repository. It creates the jobs and applications tables, row-level security policies and a private `candidate-private` Storage bucket.
+2. In **SQL Editor**, run `supabase/schema.sql` first, then run `supabase/company-portal.sql`. The second script creates the isolated company accounts, requests and job-offer review workflow. It does not grant companies access to candidate records or private documents.
 3. In **Authentication → Users**, create your administrator account.
 4. Assign the administrator role to that exact email in SQL Editor:
    ```sql
