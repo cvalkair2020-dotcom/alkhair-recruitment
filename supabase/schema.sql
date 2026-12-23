@@ -87,6 +87,11 @@ on public.applications for update to authenticated
 using (public.wazzifni_is_admin())
 with check (public.wazzifni_is_admin());
 
+drop policy if exists "Admins can delete applications" on public.applications;
+create policy "Admins can delete applications"
+on public.applications for delete to authenticated
+using (public.wazzifni_is_admin());
+
 -- Private file bucket: 10 MB per file; allow only common document/image formats.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
