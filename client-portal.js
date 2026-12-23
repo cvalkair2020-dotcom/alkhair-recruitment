@@ -76,8 +76,19 @@ async function loadPortal(){
    .select("id,job_title,destination_country,workers_count,salary_offer,status,created_at")
    .eq("company_id",company.id).order("created_at",{ascending:false});
   if(error)throw error;
+  const {data:offers,error:offersError}=await supabase.from("company_job_offers").select("id,title_ar,title_en,country_ar,country_en,salary_ar,salary_en,vacancies,status,created_at").eq("company_id",company.id).order("created_at",{ascending:false});
+  if(offersError)throw offersError;
+  const offerStatus={pending:"بانتظار مراجعة Alkair",preparing:"قيد الإعداد",published:"تم نشر العرض",rejected:"مرفوض"};
   root.innerHTML=`<div class="top"><div><h2>${esc(company.company_name)}</h2><p>${esc(company.country)} · ${company.status==="approved"?"حساب مفعل":"الحساب قيد مراجعة بيانات الشركة"}</p></div><button id="logout" class="secondary">تسجيل الخروج</button></div>
-  <div class="privacy">هذه المساحة تعرض طلبات شركتك فقط. لا تحتوي على بيانات المترشحين ولا تتيح الوصول إلى ملفاتهم أو وثائقهم.</div>
+  <div class="privacy">هذه المساحة تعرض طلبات شركتك وعروضها فقط. لا تحتوي على بيانات المترشحين ولا تتيح الوصول إلى ملفاتهم أو وثائقهم.</div>
+  ${company.status==="approved"?`<form id="companyOffer" class="card"><h2>إرسال عرض عمل للنشر على المنصة</h2><div class="grid">
+  <label>المسمى الوظيفي بالعربية<input name="title_ar" required maxlength="140"></label><label>Job title in English<input name="title_en" required maxlength="140"></label>
+  <label>بلد العمل بالعربية<input name="country_ar" required maxlength="80"></label><label>Country in English<input name="country_en" required maxlength="80"></label>
+  <label>الراتب بالعربية<input name="salary_ar" maxlength="100"></label><label>Salary in English<input name="salary_en" maxlength="100"></label>
+  <label>عدد الشواغر<input name="vacancies" type="number" min="1" max="500" value="1" required></label></div>
+  <label>التفاصيل والشروط بالعربية<textarea name="details_ar" maxlength="4000"></textarea></label><label>Job details and requirements<textarea name="details_en" maxlength="4000"></textarea></label>
+  <button class="primary">إرسال العرض إلى Alkair للمراجعة</button><p id="offerMessage" role="status"></p></form>`:`<div class="card"><h2>إرسال عروض العمل</h2><p>ستتمكن من إرسال عروض العمل بعد تفعيل حساب شركتك من طرف Alkair.</p></div>`}
+  <section class="card"><h2>عروض شركتك</h2>${offers?.length?offers.map(o=>`<article class="request"><strong>${esc(o.title_ar)} / ${esc(o.title_en)}</strong><p>${esc(o.country_ar)} · ${o.vacancies} شاغر · ${esc(o.salary_ar||"")}</p><p>الحالة: ${esc(offerStatus[o.status]||o.status)}</p><small>${new Date(o.created_at).toLocaleDateString()}</small></article>`).join(""):"<p>لا توجد عروض بعد.</p>"}</section>
   <form id="request" class="card"><h2>إرسال طلب عمال جديد</h2><div class="grid">
   <label>المهنة المطلوبة<input name="job_title" required maxlength="140" placeholder="مثال: نادل / سائق"></label>
   <label>بلد العمل<input name="destination_country" required maxlength="80"></label>
@@ -86,6 +97,14 @@ async function loadPortal(){
   </div><label>الشروط والتفاصيل<textarea name="requirements" maxlength="4000"></textarea></label>
   <button class="primary">إرسال الطلب إلى Alkair</button><p id="message" role="status"></p></form>
   <section class="card"><h2>طلبات شركتك</h2>${requests?.length?requests.map(r=>`<article class="request"><strong>${esc(r.job_title)}</strong><p>${esc(r.destination_country)} · ${r.workers_count} عامل</p><p>الحالة: ${esc((statuses[r.status]||["قيد المعالجة","Processing"])[0])}</p><small>${new Date(r.created_at).toLocaleDateString()}</small></article>`).join(""):"<p>لا توجد طلبات بعد.</p>"}</section>`;
+  const offerForm=document.getElementById("companyOffer");
+  if(offerForm)offerForm.onsubmit=async e=>{
+   e.preventDefault();const f=e.currentTarget;const b=f.querySelector("button");b.disabled=true;
+   const payload={company_id:company.id,title_ar:f.title_ar.value.trim(),title_en:f.title_en.value.trim(),country_ar:f.country_ar.value.trim(),country_en:f.country_en.value.trim(),salary_ar:f.salary_ar.value.trim()||null,salary_en:f.salary_en.value.trim()||null,vacancies:Number(f.vacancies.value),details_ar:f.details_ar.value.trim()||null,details_en:f.details_en.value.trim()||null,status:"pending"};
+   const {error}=await supabase.from("company_job_offers").insert(payload);
+   b.disabled=false;const m=document.getElementById("offerMessage");if(error){m.textContent=error.message;m.style.color="#b64040";return}
+   await loadPortal();
+  };
   document.getElementById("logout").onclick=async()=>{await supabase.auth.signOut();session=null;company=null;authView()};
   document.getElementById("request").onsubmit=async e=>{
    e.preventDefault();const f=e.currentTarget;const b=f.querySelector("button");b.disabled=true;
