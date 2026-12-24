@@ -28,10 +28,16 @@ async function renderPublicAds(){
  const list=section.querySelector("#publicAdsList");
  const now=new Date().toISOString();
  const {data,error}=await db.from("advertisements").select("id,title,advertiser,image_url,target_url").eq("status","active").lte("starts_at",now).gte("ends_at",now).order("created_at",{ascending:false});
- if(error||!data?.length){section.remove();return}
+ const fallbackAd={
+  title:"فرص عمل فنية في الإمارات | UAE Technical Jobs",
+  advertiser:"Wathefni",
+  image_url:"https://raw.githubusercontent.com/cvalkair2020-dotcom/alkhair-recruitment/main/assets/uae-technician-opportunities.svg",
+  target_url:"https://cvalkair2020-dotcom.github.io/alkhair-recruitment/#apply"
+ };
+ const displayAds=[...(error?[]:(data||[])),fallbackAd];
  list.replaceChildren();
  const slides=[];
- data.forEach((ad,index)=>{
+ displayAds.forEach((ad,index)=>{
   const link=document.createElement("a");
   link.href=ad.target_url;
   link.target="_blank";
