@@ -34,7 +34,7 @@ async function renderPublicAds(){
  const jobsRoot=document.getElementById("jobs");if(!jobsRoot)return;
  if(window.__wathefniAdRotationTimer){clearInterval(window.__wathefniAdRotationTimer);window.__wathefniAdRotationTimer=null;}
  let section=document.getElementById("publicAds");
- if(!section){section=document.createElement("section");section.id="publicAds";section.style.cssText="display:block;width:100%;max-width:100%;margin:0;padding:0;background:#0b2344;overflow:hidden";section.innerHTML='<div id="publicAdsList" style="width:100%;display:block"></div>';const hero=document.querySelector("main#home .hero");if(hero)hero.insertAdjacentElement("afterend",section);else jobsRoot.insertAdjacentElement("beforebegin",section);}
+ if(!section){section=document.createElement("section");section.id="publicAds";section.style.cssText="display:block;width:100%;max-width:100%;margin:0;padding:0;background:#0b2344;overflow:hidden";section.innerHTML='<div id="publicAdsList" style="width:100%;display:block"></div>';const hero=document.querySelector("main#home .hero");if(hero)hero.insertAdjacentElement("beforebegin",section);else jobsRoot.insertAdjacentElement("beforebegin",section);}
  const list=section.querySelector("#publicAdsList"),now=new Date().toISOString();
  const [adResult,jobResult]=await Promise.all([
   db.from("advertisements").select("id,title,advertiser,image_url,target_url").eq("status","active").lte("starts_at",now).gte("ends_at",now).order("created_at",{ascending:false}),
