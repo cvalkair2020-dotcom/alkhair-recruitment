@@ -29,9 +29,11 @@ async function renderPublicAds(){
  const now=new Date().toISOString();
  const {data,error}=await db.from("advertisements").select("id,title,advertiser,image_url,target_url").eq("status","active").lte("starts_at",now).gte("ends_at",now).order("created_at",{ascending:false});
  if(error||!data?.length){section.remove();return}
+ const visibleAds=data.filter(ad=>!(/technician|technical supervisor|فني|تقني/i.test(String(ad.title||"")) && /uae|united arab emirates|الإمارات|wathefni/i.test(String(ad.title||"")+" "+String(ad.advertiser||""))));
+ if(!visibleAds.length){section.remove();return}
  list.replaceChildren();
  const slides=[];
- data.forEach((ad,index)=>{
+ visibleAds.forEach((ad,index)=>{
   const link=document.createElement("a");
   link.href=ad.target_url;
   link.target="_blank";
