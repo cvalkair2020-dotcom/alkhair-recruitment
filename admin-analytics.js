@@ -1,3 +1,28 @@
+
+async function renderVisitorStats(){
+ const host=document.getElementById("adminApp");
+ if(!host||document.getElementById("wathefniVisitorStats"))return;
+ const section=document.createElement("section");
+ section.id="wathefniVisitorStats";section.className="panel";section.style.marginTop="18px";
+ section.innerHTML='<h3>'+tr("إحصائيات زوار المنصة","Platform visitors")+'</h3><div class="stats"><div class="stat"><strong id="visitorTotal">—</strong><span>'+tr("إجمالي الزوار","Total visitors")+'</span></div><div class="stat"><strong id="visitorToday">—</strong><span>'+tr("زوار اليوم","Visitors today")+'</span></div></div><p id="visitorStatsError" class="hint" role="status"></p>';
+ const anchor=host.querySelector(".stats");
+ (anchor||host.firstElementChild)?.insertAdjacentElement("afterend",section);
+ try{
+  const {data,error}=await db.from("wathefni_daily_visitors").select("visit_date,visits");
+  if(error)throw error;
+  const total=(data||[]).reduce((sum,row)=>sum+Number(row.visits||0),0);
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Tunis",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const part=type=>parts.find(item=>item.type===type)?.value;
+  const today=part("year")+"-"+part("month")+"-"+part("day");
+  const todayRow=(data||[]).find(row=>row.visit_date===today);
+  section.querySelector("#visitorTotal").textContent=total.toLocaleString();
+  section.querySelector("#visitorToday").textContent=Number(todayRow?.visits||0).toLocaleString();
+ }catch(error){
+  section.querySelector("#visitorTotal").textContent="—";
+  section.querySelector("#visitorToday").textContent="—";
+  section.querySelector("#visitorStatsError").textContent=tr("فعّل جدول عدّاد الزوار بتشغيل ملف supabase/visitor-analytics.sql في Supabase SQL Editor.","Enable the visitor counter by running supabase/visitor-analytics.sql in the Supabase SQL Editor.")+" "+error.message;
+ }
+}
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
 const db=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
@@ -14,7 +39,7 @@ async function render(){
  const admin=document.getElementById("adminApp");
  if(!admin||!document.getElementById("logoutBtn"))return;
  const {data:{user}}=await db.auth.getUser();
- if(user?.app_metadata?.role!=="admin")return;
+ if(user?.app_metadata?.role!=="admin")return;\n await renderVisitorStats();
  let panel=document.getElementById("wazzifniAnalytics");
  if(!panel){
   panel=document.createElement("section");panel.id="wazzifniAnalytics";panel.className="panel";panel.style.marginTop="18px";
