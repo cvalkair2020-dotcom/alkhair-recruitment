@@ -13,7 +13,7 @@ const validHttps=value=>{try{return new URL(value).protocol==="https:"}catch{ret
 
 function jobPoster(job){
  const rtl=ar(), title=rtl?job.title_ar:job.title_en, country=rtl?job.country_ar:job.country_en, salary=rtl?job.salary_ar:job.salary_en, details=(rtl?job.details_ar:job.details_en)||tr("فرصة مهنية جديدة","A new career opportunity");
- const rawRole=String((job.title_ar||"")+" "+(job.title_en||"")+" "+(job.details_ar||"")+" "+(job.details_en||"")).toLowerCase();
+ const rawRole=String((job.title_ar||"")+" "+(job.title_en||"")).toLowerCase(); // Match by job title only; descriptions can mention unrelated roles.
  const role=rawRole.replace(/[\u064B-\u065F\u0670]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه");
  const photos=[
   [/bodybuild|body builder|كمال\s*اجسام/,"https://images.pexels.com/photos/14918312/pexels-photo-14918312.jpeg?auto=compress&cs=tinysrgb&w=1600"],
