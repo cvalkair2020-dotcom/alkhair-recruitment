@@ -59,6 +59,8 @@ async function renderVisitorStats() {
 
     section.querySelector("#visitorTotal").textContent = total.toLocaleString();
     section.querySelector("#visitorToday").textContent = todayCount.toLocaleString();
+    const counterStatus = localStorage.getItem("wathefni_visit_status");
+    if (counterStatus) section.querySelector("#visitorStatsError").textContent = counterStatus;
   } catch (error) {
     section.querySelector("#visitorTotal").textContent = "—";
     section.querySelector("#visitorToday").textContent = "—";
