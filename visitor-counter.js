@@ -6,7 +6,7 @@ const configured = /^https:\/\/.+\.supabase\.co$/.test(SUPABASE_URL) &&
 
 if (configured) {
   const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const localDate = () => {
+  const dateInTunisia = () => {
     const parts = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Africa/Tunis", year: "numeric", month: "2-digit", day: "2-digit"
     }).formatToParts(new Date());
@@ -14,13 +14,20 @@ if (configured) {
     return part("year") + "-" + part("month") + "-" + part("day");
   };
 
-  // Count each browser once per Tunisia calendar day; no names, IPs or personal data are stored.
-  const key = "wathefni_visit_counted_" + localDate();
-  if (!localStorage.getItem(key)) {
-    db.rpc("record_wathefni_visit", { p_visit_date: localDate() })
-      .then(({ error }) => {
-        if (!error) localStorage.setItem(key, "1");
-      })
-      .catch(() => {});
+  // Anonymous random browser ID; no names, emails or IP addresses are collected.
+  let visitorId = localStorage.getItem("wathefni_visitor_id");
+  if (!visitorId) {
+    visitorId = crypto.randomUUID();
+    localStorage.setItem("wathefni_visitor_id", visitorId);
+  }
+  const today = dateInTunisia();
+  const dayKey = "wathefni_visit_counted_" + today;
+  if (!localStorage.getItem(dayKey)) {
+    db.rpc("record_wathefni_visit", {
+      p_visitor_id: visitorId,
+      p_visit_date: today
+    }).then(({ error }) => {
+      if (!error) localStorage.setItem(dayKey, "1");
+    }).catch(() => {});
   }
 }
