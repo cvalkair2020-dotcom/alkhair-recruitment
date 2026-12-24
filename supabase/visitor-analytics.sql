@@ -1,20 +1,24 @@
 -- Wathefni visitor counter: run once in Supabase SQL Editor.
--- Stores daily aggregate counts only; no names, IP addresses or candidate data.
-create table if not exists public.wathefni_daily_visitors (
-  visit_date date primary key,
-  visits bigint not null default 0 check (visits >= 0),
-  updated_at timestamptz not null default now()
+-- Stores random browser IDs and dates only; no names, emails or IP addresses.
+create table if not exists public.wathefni_visitors (
+  visitor_id uuid not null,
+  visit_date date not null,
+  created_at timestamptz not null default now(),
+  primary key (visitor_id, visit_date)
 );
 
-alter table public.wathefni_daily_visitors enable row level security;
+alter table public.wathefni_visitors enable row level security;
 
-drop policy if exists "Admins can read visitor statistics" on public.wathefni_daily_visitors;
+drop policy if exists "Admins can read visitor statistics" on public.wathefni_visitors;
 create policy "Admins can read visitor statistics"
-on public.wathefni_daily_visitors
+on public.wathefni_visitors
 for select to authenticated
 using (public.wazzifni_is_admin());
 
-create or replace function public.record_wathefni_visit(p_visit_date date)
+create or replace function public.record_wathefni_visit(
+  p_visitor_id uuid,
+  p_visit_date date
+)
 returns void
 language plpgsql
 security definer
@@ -24,15 +28,16 @@ begin
   if p_visit_date is distinct from (now() at time zone 'Africa/Tunis')::date then
     raise exception 'Invalid visit date';
   end if;
+  if p_visitor_id is null then
+    raise exception 'Visitor ID is required';
+  end if;
 
-  insert into public.wathefni_daily_visitors (visit_date, visits)
-  values (p_visit_date, 1)
-  on conflict (visit_date)
-  do update set visits = public.wathefni_daily_visitors.visits + 1,
-                updated_at = now();
+  insert into public.wathefni_visitors (visitor_id, visit_date)
+  values (p_visitor_id, p_visit_date)
+  on conflict (visitor_id, visit_date) do nothing;
 end;
 $$;
 
-revoke all on function public.record_wathefni_visit(date) from public;
-grant execute on function public.record_wathefni_visit(date) to anon, authenticated;
-grant select on public.wathefni_daily_visitors to authenticated;
+revoke all on function public.record_wathefni_visit(uuid, date) from public;
+grant execute on function public.record_wathefni_visit(uuid, date) to anon, authenticated;
+grant select on public.wathefni_visitors to authenticated;
