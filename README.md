@@ -53,6 +53,13 @@ GitHub Pages deploys `index.html`, `app.js`, and `supabase-config.js`. The Supab
 - Before production, test RLS with both anonymous and admin accounts; add rate limiting/anti-spam, a clear privacy notice, retention/deletion procedures and local legal review. Do not accept real passport images until these checks are complete.
 - Supabase Free has usage limits and may pause inactive projects; check its current terms and quotas.
 
+## Advertisements (new)
+1. In Supabase **SQL Editor**, run `supabase/ads.sql` once. This creates the advertisements table and row-level security policies.
+2. The public home page displays only advertisements whose status is `active` and whose start/end dates include the current time.
+3. After signing in as the administrator, use **Advertisement management / إدارة الإعلانات** in the dashboard to add an ad, set its image URL and destination URL (both HTTPS), schedule its dates, and set its status.
+4. Admins can pause, reject, reactivate, or delete advertisements. Pending/paused/rejected and expired ads are not visible to visitors.
+5. This first version is manually managed by Alkair. It does not collect payments or allow companies to publish ads themselves. Company self-service submissions and payment integration are separate future features.
+
 ## Languages
 
 Arabic and English only.
