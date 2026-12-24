@@ -1,4 +1,4 @@
-# منصة وظفني | Wazzifni Platform
+# منصة وظفني | Wathefni Platform
 
 Arabic/English recruitment platform for Alkair Recruitment.
 
