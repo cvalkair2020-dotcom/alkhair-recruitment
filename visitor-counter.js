@@ -37,13 +37,10 @@ async function startVisitorCounter() {
       localStorage.setItem("wathefni_visitor_id", visitorId);
     }
 
-    const dayKey = "wathefni_visit_counted_" + today;
-    if (localStorage.getItem(dayKey)) {
-      setStatus("تم تسجيل زيارة هذا المتصفح اليوم مسبقاً.");
-      return;
-    }
-
-    setStatus("تم تحميل مكتبة Supabase؛ جارٍ إرسال الزيارة...");
+    // Always retry the RPC on page load. The database primary key
+    // (visitor_id, visit_date) prevents duplicate daily rows, while this
+    // also repairs stale localStorage markers that may outlive a database row.
+    setStatus("تم تحميل مكتبة Supabase؛ جارٍ التحقق من تسجيل زيارة اليوم...");
     const { error } = await db.rpc("record_wathefni_visit", {
       p_visitor_id: visitorId,
       p_visit_date: today
@@ -55,8 +52,8 @@ async function startVisitorCounter() {
       return;
     }
 
-    localStorage.setItem(dayKey, "1");
-    setStatus("تم تسجيل الزيارة بنجاح.");
+    localStorage.setItem("wathefni_visit_counted_" + today, "1");
+    setStatus("تم التحقق من تسجيل الزيارة بنجاح.");
   } catch (error) {
     const message = error?.message || String(error);
     setStatus("تعذر تشغيل عدّاد الزيارات: " + message);
