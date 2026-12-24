@@ -15,7 +15,8 @@ function jobPoster(job){
  const rtl=ar(), title=rtl?job.title_ar:job.title_en, country=rtl?job.country_ar:job.country_en, salary=rtl?job.salary_ar:job.salary_en, details=(rtl?job.details_ar:job.details_en)||tr("فرصة مهنية جديدة","A new career opportunity");
  const role=String((job.title_ar||"")+" "+(job.title_en||"")+" "+(job.details_ar||"")+" "+(job.details_en||"")).toLowerCase();
  const photos=[
-  [/waiter|waitress|نادل|نادلة|مطعم|restaurant|chef|طباخ/,"https://images.unsplash.com/photo-1559329007-40df8a9345d8?auto=format&fit=crop&w=1200&q=85"],
+  [/bodybuild|body builder|كمال\\s*أجسام|كمال الاجسام|كمال الأجسام/,"https://images.unsplash.com/photo-1639496908153-e89e77ea95f2?auto=format&fit=crop&w=1200&q=85"],
+  [/waiter|waitress|نادل|نادلة|مطعم|restaurant|chef|طباخ/,"https://images.unsplash.com/photo-1753351057596-505f35c31012?auto=format&fit=crop&w=1200&q=85"],
   [/reception|استقبال|hotel|فندق|hospitality/,"https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=85"],
   [/driver|سائق|taxi|تاكسي|delivery|توصيل/,"https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=85"],
   [/technician|فني|تقني|electric|كهرب|mechanic|ميكانيك|maintenance|صيانة/,"https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1200&q=85"],
