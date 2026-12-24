@@ -34,11 +34,16 @@ async function renderPublicAds(){
 let adminAdsRendering=false;
 async function renderAdminAds(){
  const root=document.getElementById("adminApp");
- if(!root||!document.getElementById("logoutBtn")||document.getElementById("adsAdminPanel")||adminAdsRendering)return;
+ if(!root||!document.getElementById("logoutBtn"))return;
+ // Clean up any panels left by earlier duplicate script executions.
+ const panels=[...document.querySelectorAll("#adsAdminPanel")];
+ panels.slice(1).forEach(panel=>panel.remove());
+ if(panels.length||adminAdsRendering||window.__wazzifniAdsAdminRendering)return;
+ window.__wazzifniAdsAdminRendering=true;
  adminAdsRendering=true;
  const {data:{user}}=await db.auth.getUser();
- if(user?.app_metadata?.role!=="admin"){adminAdsRendering=false;return}
- if(document.getElementById("adsAdminPanel")){adminAdsRendering=false;return}
+ if(user?.app_metadata?.role!=="admin"){adminAdsRendering=false;window.__wazzifniAdsAdminRendering=false;return}
+ if(document.querySelector("#adsAdminPanel")){adminAdsRendering=false;window.__wazzifniAdsAdminRendering=false;return}
  const panel=document.createElement("div");panel.id="adsAdminPanel";panel.className="panel";panel.style.marginTop="18px";
  panel.innerHTML=`<h3>${tr("إدارة الإعلانات","Advertisement management")}</h3>
  <p class="hint">${tr("أضف إعلاناً باسم الشركة، وارفع صورته على رابط HTTPS، ثم حدّد مدة النشر. يظهر الإعلان للزوار بعد تفعيله فقط.","Create an ad with an HTTPS image and destination URL. Visitors see it only while it is active and within its scheduled dates.")}</p>
@@ -86,6 +91,7 @@ async function renderAdminAds(){
  });
  await load();
  adminAdsRendering=false;
+ window.__wazzifniAdsAdminRendering=false;
 }
 renderPublicAds();
 const root=document.getElementById("adminApp");
