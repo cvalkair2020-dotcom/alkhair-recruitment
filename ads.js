@@ -31,11 +31,14 @@ async function renderPublicAds(){
  });
 }
 
+let adminAdsRendering=false;
 async function renderAdminAds(){
  const root=document.getElementById("adminApp");
- if(!root||!document.getElementById("logoutBtn")||document.getElementById("adsAdminPanel"))return;
+ if(!root||!document.getElementById("logoutBtn")||document.getElementById("adsAdminPanel")||adminAdsRendering)return;
+ adminAdsRendering=true;
  const {data:{user}}=await db.auth.getUser();
- if(user?.app_metadata?.role!=="admin")return;
+ if(user?.app_metadata?.role!=="admin"){adminAdsRendering=false;return}
+ if(document.getElementById("adsAdminPanel")){adminAdsRendering=false;return}
  const panel=document.createElement("div");panel.id="adsAdminPanel";panel.className="panel";panel.style.marginTop="18px";
  panel.innerHTML=`<h3>${tr("إدارة الإعلانات","Advertisement management")}</h3>
  <p class="hint">${tr("أضف إعلاناً باسم الشركة، وارفع صورته على رابط HTTPS، ثم حدّد مدة النشر. يظهر الإعلان للزوار بعد تفعيله فقط.","Create an ad with an HTTPS image and destination URL. Visitors see it only while it is active and within its scheduled dates.")}</p>
@@ -82,6 +85,7 @@ async function renderAdminAds(){
   button.disabled=false;
  });
  await load();
+ adminAdsRendering=false;
 }
 renderPublicAds();
 const root=document.getElementById("adminApp");
