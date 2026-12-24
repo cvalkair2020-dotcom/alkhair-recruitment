@@ -8,15 +8,15 @@ async function renderVisitorStats(){
  const anchor=host.querySelector(".stats");
  (anchor||host.firstElementChild)?.insertAdjacentElement("afterend",section);
  try{
-  const {data,error}=await db.from("wathefni_daily_visitors").select("visit_date,visits");
+  const {data,error}=await db.from("wathefni_daily_visitors").select("visitor_id,visit_date");
   if(error)throw error;
-  const total=(data||[]).reduce((sum,row)=>sum+Number(row.visits||0),0);
+  const total=new Set((data||[]).map(row=>row.visitor_id)).size;
   const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Tunis",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const part=type=>parts.find(item=>item.type===type)?.value;
   const today=part("year")+"-"+part("month")+"-"+part("day");
-  const todayRow=(data||[]).find(row=>row.visit_date===today);
+  const todayCount=(data||[]).filter(row=>row.visit_date===today).length;
   section.querySelector("#visitorTotal").textContent=total.toLocaleString();
-  section.querySelector("#visitorToday").textContent=Number(todayRow?.visits||0).toLocaleString();
+  section.querySelector("#visitorToday").textContent=todayCount.toLocaleString();
  }catch(error){
   section.querySelector("#visitorTotal").textContent="—";
   section.querySelector("#visitorToday").textContent="—";
