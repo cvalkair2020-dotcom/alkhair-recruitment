@@ -30,45 +30,62 @@ function tunisianDate() {
 
 async function renderVisitorStats() {
   const host = document.getElementById("adminApp");
-  if (!host || document.getElementById("wathefniVisitorStats")) return;
+  if (!host) return;
 
-  const section = document.createElement("section");
-  section.id = "wathefniVisitorStats";
-  section.className = "panel";
-  section.style.marginTop = "18px";
-  section.innerHTML =
-    '<h3>' + tr("إحصائيات زوار المنصة", "Platform visitors") + '</h3>' +
-    '<div class="stats">' +
-      '<div class="stat"><strong id="visitorTotal">—</strong><span>' + tr("إجمالي الزوار", "Total visitors") + '</span></div>' +
-      '<div class="stat"><strong id="visitorToday">—</strong><span>' + tr("زوار اليوم", "Visitors today") + '</span></div>' +
-    '</div><p id="visitorStatsError" class="hint" role="status"></p>';
+  let section = document.getElementById("wathefniVisitorStats");
+  if (!section) {
+    section = document.createElement("section");
+    section.id = "wathefniVisitorStats";
+    section.className = "panel";
+    section.style.marginTop = "18px";
+    section.innerHTML =
+      '<div class="admin-head"><h3>' + tr("إحصائيات زوار المنصة", "Platform visitors") + '</h3>' +
+      '<button type="button" class="btn secondary" id="refreshVisitorStats">' + tr("تحديث", "Refresh") + '</button></div>' +
+      '<div class="stats">' +
+        '<div class="stat"><strong id="visitorTotal">—</strong><span>' + tr("إجمالي الزوار", "Total visitors") + '</span></div>' +
+        '<div class="stat"><strong id="visitorToday">—</strong><span>' + tr("زوار اليوم", "Visitors today") + '</span></div>' +
+      '</div><p id="visitorStatsError" class="hint" role="status"></p>';
 
-  const anchor = host.querySelector(".stats");
-  (anchor || host.firstElementChild)?.insertAdjacentElement("afterend", section);
+    const anchor = host.querySelector(".stats");
+    (anchor || host.firstElementChild)?.insertAdjacentElement("afterend", section);
+    section.querySelector("#refreshVisitorStats").addEventListener("click", loadVisitorStats);
+    window.addEventListener("wathefni:visit-status", event => {
+      const status = section.querySelector("#visitorStatsError");
+      if (status) status.textContent = event.detail || "";
+      if (String(event.detail || "").includes("بنجاح") || String(event.detail || "").includes("successfully")) {
+        loadVisitorStats();
+      }
+    });
+  }
 
-  try {
-    // This is the exact table populated by visitor-counter.js through record_wathefni_visit().
-    const { data, error } = await db
-      .from("wathefni_visitors")
-      .select("visitor_id,visit_date");
-    if (error) throw error;
+  const savedStatus = localStorage.getItem("wathefni_visit_status");
+  if (savedStatus) section.querySelector("#visitorStatsError").textContent = savedStatus;
+  await loadVisitorStats();
 
-    const rows = data || [];
-    const total = new Set(rows.map(row => row.visitor_id)).size;
-    const todayCount = rows.filter(row => row.visit_date === tunisianDate()).length;
+  async function loadVisitorStats() {
+    try {
+      const { data, error } = await db
+        .from("wathefni_visitors")
+        .select("visitor_id,visit_date");
+      if (error) throw error;
 
-    section.querySelector("#visitorTotal").textContent = total.toLocaleString();
-    section.querySelector("#visitorToday").textContent = todayCount.toLocaleString();
-    const counterStatus = localStorage.getItem("wathefni_visit_status");
-    if (counterStatus) section.querySelector("#visitorStatsError").textContent = counterStatus;
-  } catch (error) {
-    section.querySelector("#visitorTotal").textContent = "—";
-    section.querySelector("#visitorToday").textContent = "—";
-    section.querySelector("#visitorStatsError").textContent =
-      tr(
-        "تعذر تحميل إحصائيات الزوار. تأكد من تشغيل supabase/visitor-analytics.sql ومن تسجيل الدخول كمسؤول.",
-        "Could not load visitor statistics. Run supabase/visitor-analytics.sql and sign in as an administrator."
-      ) + " " + error.message;
+      const rows = data || [];
+      const total = new Set(rows.map(row => row.visitor_id)).size;
+      const todayCount = rows.filter(row => row.visit_date === tunisianDate()).length;
+      section.querySelector("#visitorTotal").textContent = total.toLocaleString();
+      section.querySelector("#visitorToday").textContent = todayCount.toLocaleString();
+
+      const counterStatus = localStorage.getItem("wathefni_visit_status");
+      if (counterStatus) section.querySelector("#visitorStatsError").textContent = counterStatus;
+    } catch (error) {
+      section.querySelector("#visitorTotal").textContent = "—";
+      section.querySelector("#visitorToday").textContent = "—";
+      section.querySelector("#visitorStatsError").textContent =
+        tr(
+          "تعذر تحميل إحصائيات الزوار. تحقق من صلاحيات قراءة جدول الزوار.",
+          "Could not load visitor statistics. Check visitor table read permissions."
+        ) + " " + error.message;
+    }
   }
 }
 
