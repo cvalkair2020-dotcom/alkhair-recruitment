@@ -20,7 +20,9 @@ async function renderPublicAds(){
   section.id="publicAds";
   section.style.cssText="width:100vw;max-width:100vw;margin-left:calc(50% - 50vw);padding:0;background:#fff;overflow:hidden";
   section.innerHTML='<div id="publicAdsList" style="width:100%;display:flex;flex-direction:column;gap:0"></div>';
-  jobs.insertAdjacentElement("beforebegin",section);
+  const siteHeader=document.querySelector("header");
+  if(siteHeader)siteHeader.insertAdjacentElement("afterend",section);
+  else jobs.insertAdjacentElement("beforebegin",section);
  }
  const list=section.querySelector("#publicAdsList");
  const now=new Date().toISOString();
