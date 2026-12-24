@@ -14,12 +14,13 @@ const validHttps=value=>{try{return new URL(value).protocol==="https:"}catch{ret
 async function renderPublicAds(){
  const jobs=document.getElementById("jobs");
  if(!jobs)return;
+ if(window.__wathefniAdRotationTimer){clearInterval(window.__wathefniAdRotationTimer);window.__wathefniAdRotationTimer=null;}
  let section=document.getElementById("publicAds");
  if(!section){
   section=document.createElement("section");
   section.id="publicAds";
   section.style.cssText="width:100vw;max-width:100vw;margin-left:calc(50% - 50vw);padding:0;background:#fff;overflow:hidden";
-  section.innerHTML='<div id="publicAdsList" style="width:100%;display:flex;flex-direction:column;gap:0"></div>';
+  section.innerHTML='<div id="publicAdsList" style="width:100%;display:block"></div>';
   const siteHeader=document.querySelector("header");
   if(siteHeader)siteHeader.insertAdjacentElement("afterend",section);
   else jobs.insertAdjacentElement("beforebegin",section);
@@ -29,21 +30,31 @@ async function renderPublicAds(){
  const {data,error}=await db.from("advertisements").select("id,title,advertiser,image_url,target_url").eq("status","active").lte("starts_at",now).gte("ends_at",now).order("created_at",{ascending:false});
  if(error||!data?.length){section.remove();return}
  list.replaceChildren();
- data.forEach(ad=>{
+ const slides=[];
+ data.forEach((ad,index)=>{
   const link=document.createElement("a");
   link.href=ad.target_url;
   link.target="_blank";
   link.rel="noopener noreferrer";
   link.setAttribute("aria-label",ad.title||tr("إعلان","Advertisement"));
-  link.style.cssText="display:block;width:100%;line-height:0;text-decoration:none;overflow:hidden";
+  link.style.cssText="display:"+(index===0?"block":"none")+";width:100%;line-height:0;text-decoration:none;overflow:hidden";
   const img=document.createElement("img");
   img.src=ad.image_url;
   img.alt=ad.title||tr("إعلان","Advertisement");
-  img.loading="lazy";
+  img.loading=index===0?"eager":"lazy";
   img.style.cssText="display:block;width:100%;height:auto;max-height:480px;object-fit:cover;object-position:center";
   link.append(img);
   list.append(link);
+  slides.push(link);
  });
+ if(slides.length>1){
+  let current=0;
+  window.__wathefniAdRotationTimer=setInterval(()=>{
+   slides[current].style.display="none";
+   current=(current+1)%slides.length;
+   slides[current].style.display="block";
+  },5000);
+ }
 }
 
 let adminAdsRendering=false;
