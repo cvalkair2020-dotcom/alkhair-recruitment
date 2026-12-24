@@ -1,6 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
 
+
+// A page-wide singleton prevents duplicate admin panels if this module is included more than once.
+if(!window.__WAZZIFNI_ADS_MODULE_BOOTED){
+ window.__WAZZIFNI_ADS_MODULE_BOOTED=true;
 const db=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const ar=()=>document.documentElement.lang!=="en";
 const tr=(a,e)=>ar()?a:e;
@@ -36,7 +40,7 @@ async function renderAdminAds(){
  const root=document.getElementById("adminApp");
  if(!root||!document.getElementById("logoutBtn"))return;
  // Clean up any panels left by earlier duplicate script executions.
- const panels=[...document.querySelectorAll("#adsAdminPanel")];
+ const panels=[...root.querySelectorAll("#adsAdminPanel")];
  panels.slice(1).forEach(panel=>panel.remove());
  if(panels.length||adminAdsRendering||window.__wazzifniAdsAdminRendering)return;
  window.__wazzifniAdsAdminRendering=true;
@@ -97,3 +101,5 @@ renderPublicAds();
 const root=document.getElementById("adminApp");
 if(root){const observer=new MutationObserver(()=>renderAdminAds());observer.observe(root,{childList:true,subtree:true});renderAdminAds()}
 document.getElementById("langBtn")?.addEventListener("click",()=>{setTimeout(()=>{renderPublicAds()},0)});
+
+}
