@@ -9,11 +9,12 @@ const validHttps=value=>{try{return new URL(value).protocol==="https:"}catch{ret
 
 async function renderPublicAds(){
  const jobs=document.getElementById("jobs");
- if(!jobs||document.getElementById("publicAds"))return;
- const section=document.createElement("section");
+ if(!jobs)return;
+ let section=document.getElementById("publicAds");
+ if(!section){section=document.createElement("section");
  section.id="publicAds";section.style.cssText="padding:28px 0 12px;background:#fff";
  section.innerHTML='<div class="wrap"><div class="section-title"><div class="eyebrow">'+tr("مساحة إعلانية","SPONSORED")+'</div><h2>'+tr("إعلانات شركائنا","Partner advertisements")+'</h2></div><div id="publicAdsList" class="jobs"><div class="empty">'+tr("جارٍ تحميل الإعلانات...","Loading advertisements...")+'</div></div></div>';
- jobs.insertAdjacentElement("beforebegin",section);
+ jobs.insertAdjacentElement("beforebegin",section);}
  const list=section.querySelector("#publicAdsList");
  const now=new Date().toISOString();
  const {data,error}=await db.from("advertisements").select("id,title,advertiser,image_url,target_url").eq("status","active").lte("starts_at",now).gte("ends_at",now).order("created_at",{ascending:false});
