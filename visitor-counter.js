@@ -4,6 +4,8 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
 const statusKey = "wathefni_visit_status";
 const setStatus = value => {
   try { localStorage.setItem(statusKey, value); } catch (_) {}
+  // Notify the admin dashboard when the asynchronous visit request changes state.
+  window.dispatchEvent(new CustomEvent("wathefni:visit-status", { detail: value }));
 };
 
 const configured = /^https:\/\/.+\.supabase\.co$/.test(SUPABASE_URL) &&
