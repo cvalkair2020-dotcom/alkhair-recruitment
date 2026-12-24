@@ -31,7 +31,7 @@ async function renderPublicAds(){
  if(error||!data?.length){section.remove();return}
  list.replaceChildren();
  const slides=[];
- displayAds.forEach((ad,index)=>{
+ data.forEach((ad,index)=>{
   const link=document.createElement("a");
   link.href=ad.target_url;
   link.target="_blank";
