@@ -17,7 +17,7 @@ function jobPoster(job){
  const role=rawRole.replace(/[\u064B-\u065F\u0670]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه");
  const photos=[
   [/bodybuild|body builder|كمال\s*اجسام/,"https://images.pexels.com/photos/14918312/pexels-photo-14918312.jpeg?auto=compress&cs=tinysrgb&w=1600"],
-  [/waiter|waitress|نادل|نادله|مقدم طعام|food server/,"https://images.pexels.com/photos/12276390/pexels-photo-12276390.jpeg?auto=compress&cs=tinysrgb&w=1600"],
+  [/waiter|waitress|waitresses|نادل|نادله|نادلات|نادلون|نادلين|نادلات الطعام|مقدمات طعام|مقدمة طعام|مقدم طعام|food server|server/,"https://images.pexels.com/photos/29129767/pexels-photo-29129767.jpeg?auto=compress&cs=tinysrgb&w=1600"],
   [/chef|cook|طباخ|طباخه|شيف|طاهي|طاهيه|مساعد مطبخ/,"https://images.pexels.com/photos/24357592/pexels-photo-24357592.jpeg?auto=compress&cs=tinysrgb&w=1600"],
   [/reception|استقبال|hotel|فندق|hospitality/,"https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=85"],
   [/driver|سائق|taxi|تاكسي|delivery|توصيل/,"https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=85"],
