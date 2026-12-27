@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://cvalkair2020-dotcom.github.io/alkhair-recruitment/sitemap.xml
