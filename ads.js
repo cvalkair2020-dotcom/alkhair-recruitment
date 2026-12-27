@@ -20,6 +20,7 @@ function jobPoster(job){
   [/waiter|waitress|waitresses|نادل|نادله|نادلات|نادلون|نادلين|نادلات الطعام|مقدمات طعام|مقدمة طعام|مقدم طعام|food server|server/,"https://images.pexels.com/photos/29129767/pexels-photo-29129767.jpeg?auto=compress&cs=tinysrgb&w=1600"],
   [/chef|cook|طباخ|طباخه|شيف|طاهي|طاهيه|مساعد مطبخ/,"https://images.pexels.com/photos/24357592/pexels-photo-24357592.jpeg?auto=compress&cs=tinysrgb&w=1600"],
   [/reception|استقبال|hotel|فندق|hospitality/,"https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=85"],
+  [/warehouse|picker|order\s*picker|warehouse\s*picker|عامل تجهيز طلبات|تجهيز طلبات|مخازن|مستودع|سوبرماركت/,"https://logistics.ru/sites/default/files/2026-03/egrocery-darkstore-order-picking-online-grocery-russia.jpg"],
   [/driver|سائق|taxi|تاكسي|delivery|توصيل/,"https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=85"],
   [/technician|فني|تقني|electric|كهرب|mechanic|ميكانيك|maintenance|صيانة/,"https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1200&q=85"],
   [/clean|نظافة|housekeep|عامل تنظيف/,"https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=1200&q=85"],
