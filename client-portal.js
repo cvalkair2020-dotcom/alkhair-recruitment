@@ -81,6 +81,7 @@ async function loadPortal(){
   const offerStatus={pending:"بانتظار مراجعة Alkair",preparing:"قيد الإعداد",published:"تم نشر العرض",rejected:"مرفوض"};
   root.innerHTML=`<div class="top"><div><h2>${esc(company.company_name)}</h2><p>${esc(company.country)} · ${company.status==="approved"?"حساب مفعل":"الحساب قيد مراجعة بيانات الشركة"}</p></div><button id="logout" class="secondary">تسجيل الخروج</button></div>
   <div class="privacy">هذه المساحة تعرض طلبات شركتك وعروضها فقط. لا تحتوي على بيانات المترشحين ولا تتيح الوصول إلى ملفاتهم أو وثائقهم.</div>
+  <section class="card" id="companyShortlist"><h2>المترشحون المختارون من Alkair</h2><p id="companyShortlistSummary" class="hint">ستظهر هنا الملفات التي تختار Alkair مشاركتها مع شركتك.</p><div id="companyShortlistList"></div></section>
   ${company.status==="approved"?`<form id="companyOffer" class="card"><h2>إرسال عرض عمل للنشر على المنصة</h2><div class="grid">
   <label>المسمى الوظيفي بالعربية<input name="title_ar" required maxlength="140"></label><label>Job title in English<input name="title_en" required maxlength="140"></label>
   <label>بلد العمل بالعربية<input name="country_ar" required maxlength="80"></label><label>Country in English<input name="country_en" required maxlength="80"></label>
@@ -97,6 +98,7 @@ async function loadPortal(){
   </div><label>الشروط والتفاصيل<textarea name="requirements" maxlength="4000"></textarea></label>
   <button class="primary">إرسال الطلب إلى Alkair</button><p id="message" role="status"></p></form>
   <section class="card"><h2>طلبات شركتك</h2>${requests?.length?requests.map(r=>`<article class="request"><strong>${esc(r.job_title)}</strong><p>${esc(r.destination_country)} · ${r.workers_count} عامل</p><p>الحالة: ${esc((statuses[r.status]||["قيد المعالجة","Processing"])[0])}</p><small>${new Date(r.created_at).toLocaleDateString()}</small></article>`).join(""):"<p>لا توجد طلبات بعد.</p>"}</section>`;
+  await loadCompanyShortlist();
   const offerForm=document.getElementById("companyOffer");
   if(offerForm)offerForm.onsubmit=async e=>{
    e.preventDefault();const f=e.currentTarget;const b=f.querySelector("button");b.disabled=true;
@@ -113,6 +115,49 @@ async function loadPortal(){
    await loadPortal();
   };
  }catch(error){root.innerHTML='<div class="card error">'+esc(error.message)+'</div><button id="retry" class="primary">إعادة المحاولة</button>';document.getElementById("retry").onclick=loadPortal;}
+}
+async function loadCompanyShortlist() {
+  const host=document.getElementById("companyShortlistList");
+  const summary=document.getElementById("companyShortlistSummary");
+  if(!host||!summary)return;
+  const {data,error}=await supabase.rpc("company_get_my_shortlist");
+  host.replaceChildren();
+  if(error){
+    summary.textContent="ميزة الملفات المختارة تنتظر تفعيل تحديث قاعدة البيانات من الإدارة.";
+    host.textContent=error.message;
+    return;
+  }
+  if(!data?.length){
+    summary.textContent="ستظهر هنا الملفات التي تختار Alkair مشاركتها مع شركتك.";
+    host.textContent="لم يتم ترشيح مترشحين لشركتك بعد.";
+    return;
+  }
+  summary.textContent="هذه الملفات اختارت Alkair مشاركتها مع شركتك فقط.";
+  for(const candidate of data){
+    const card=document.createElement("article");card.className="request";
+    const name=document.createElement("strong");name.textContent=candidate.full_name+" — "+candidate.position;
+    const meta=document.createElement("p");meta.textContent="الخبرة: "+(candidate.experience_years??"غير محددة")+" سنة · الطلب: "+candidate.request_job_title+" · "+candidate.request_country;
+    card.append(name,meta);
+    if(candidate.portrait_path){
+      const img=document.createElement("img");img.alt="Candidate portrait";img.loading="lazy";
+      img.style.cssText="width:110px;height:125px;object-fit:cover;border-radius:9px;margin:8px 0";
+      const {data:signed,error:imageError}=await supabase.storage.from("candidate-private").createSignedUrl(candidate.portrait_path,120);
+      if(!imageError)img.src=signed.signedUrl;
+      card.append(img);
+    }
+    if(candidate.cv_path){
+      const cv=document.createElement("button");cv.className="secondary";cv.textContent="عرض السيرة الذاتية";
+      cv.onclick=async()=>{cv.disabled=true;const {data:signed,error:cvError}=await supabase.storage.from("candidate-private").createSignedUrl(candidate.cv_path,120);cv.disabled=false;if(cvError){alert(cvError.message);return}window.open(signed.signedUrl,"_blank","noopener")};
+      card.append(cv);
+    }
+    const decision=document.createElement("select");decision.style.maxWidth="260px";
+    [["pending","قيد المراجعة"],["interview","طلب مقابلة"],["accepted","موافقة مبدئية"],["rejected","غير مناسب"]].forEach(([value,label])=>{const o=document.createElement("option");o.value=value;o.textContent=label;decision.append(o)});
+    decision.value=candidate.company_decision;
+    const note=document.createElement("textarea");note.maxLength=1000;note.placeholder="ملاحظة للشركة / Alkair (اختياري)";note.value=candidate.company_note||"";note.style.marginTop="8px";
+    const save=document.createElement("button");save.className="primary";save.textContent="حفظ رأي الشركة";
+    save.onclick=async()=>{save.disabled=true;const {error:saveError}=await supabase.rpc("company_update_shortlist_decision",{p_assignment_id:candidate.assignment_id,p_decision:decision.value,p_note:note.value});save.disabled=false;if(saveError){alert(saveError.message);return}save.textContent="تم الحفظ"};
+    card.append(document.createElement("br"),decision,note,save);host.append(card);
+  }
 }
 async function start(){
  const {data:{session:current}}=await supabase.auth.getSession();
